@@ -10,7 +10,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* =========================================================================
-       16-BIT 復古像素風格主題樣式（高對比、系統黑體零延遲、大螢幕清晰好讀）
+       16-BIT 復古像素風格主題樣式（高對比、系統黑體零延遲、RWD 響應式支援）
     ========================================================================= */
     :root {
       --bg-deep: #131830;
@@ -25,6 +25,16 @@
 
     * {
       box-sizing: border-box;
+    }
+
+    /* 隱藏瀏覽器預設數字上下箭頭，維持 16-bit 俐落外觀 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
     }
 
     body {
@@ -60,6 +70,28 @@
       box-shadow:
         inset 3px 3px 0 rgba(0, 0, 0, 0.55),
         inset -2px -2px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* 16-bit 數字輸入框 */
+    .pixel-input {
+      background-color: var(--bg-panel-dark);
+      border: 4px solid var(--border-ink);
+      border-radius: 6px;
+      color: #ffd93d;
+      font-weight: 900;
+      text-align: center;
+      box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.55);
+      outline: none;
+      transition: border-color 0.12s ease;
+    }
+
+    .pixel-input:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .pixel-input::placeholder {
+      color: rgba(165, 180, 252, 0.45);
+      font-weight: 700;
     }
 
     /* 16-bit 厚實立體按鈕 */
@@ -127,16 +159,6 @@
     .btn-slate {
       background: linear-gradient(180deg, #4b5891 0%, #343e6b 100%);
       color: #f1f5f9;
-    }
-
-    .btn-tab-active {
-      background: linear-gradient(180deg, #ffd93d 0%, #f59f00 100%);
-      color: #1a1200;
-      text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.55);
-      transform: translateY(2px);
-      box-shadow:
-        inset 2px 2px 0 rgba(255, 255, 255, 0.5),
-        0 3px 0 var(--border-ink);
     }
 
     /* 像素畫布渲染設定（銳利不模糊） */
@@ -209,15 +231,15 @@
 <body class="flex flex-col min-h-screen p-2 sm:p-4">
 
   <!-- =========================================================================
-       頂部工具列：品牌標題、預設人數（35/40/45）快捷鈕、功能鈕
+       頂部工具列：品牌標題、精簡人數輸入框（1~50）、功能鈕（RWD 自動換行對齊）
   ========================================================================= -->
   <header class="w-full max-w-6xl mx-auto mb-3 md:mb-4">
-    <div class="pixel-box px-3 py-2.5 md:px-5 md:py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="pixel-box px-3 py-2.5 md:px-5 md:py-3 flex flex-wrap items-center justify-between gap-2.5 md:gap-3">
       <!-- 16-bit 品牌徽章 -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 md:w-12 md:h-12 pixel-box-dark flex items-center justify-center shrink-0">
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 md:w-12 md:h-12 pixel-box-dark flex items-center justify-center shrink-0">
           <!-- 像素彩球 SVG 圖示 -->
-          <svg viewBox="0 0 16 16" class="w-7 h-7 md:w-8 md:h-8" style="shape-rendering: crispEdges;" aria-hidden="true">
+          <svg viewBox="0 0 16 16" class="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" style="shape-rendering: crispEdges;" aria-hidden="true">
             <rect x="5" y="1" width="6" height="1" fill="#0a0d1c"/>
             <rect x="3" y="2" width="10" height="1" fill="#0a0d1c"/>
             <rect x="2" y="3" width="12" height="10" fill="#0a0d1c"/>
@@ -236,33 +258,40 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-lg md:text-2xl font-black tracking-wider text-amber-300 leading-tight" style="text-shadow: 3px 3px 0 #0a0d1c;">
+          <h1 class="text-base sm:text-lg md:text-2xl font-black tracking-wider text-amber-300 leading-tight" style="text-shadow: 3px 3px 0 #0a0d1c;">
             復古抽籤機
           </h1>
-          <p class="text-[11px] md:text-xs text-indigo-200 font-bold tracking-wide">
+          <p class="text-[10px] sm:text-[11px] md:text-xs text-indigo-200 font-bold tracking-wide">
             PIXEL LOTTERY TANK
           </p>
         </div>
       </div>
 
-      <!-- 預設人數快捷按鈕區（35 / 40 / 45，由 JS 動態產生） -->
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs md:text-sm font-black text-indigo-200 hidden sm:inline">人數：</span>
-        <div id="classTabs" class="flex flex-wrap items-center gap-2"></div>
-      </div>
+      <!-- 頂部精簡人數輸入與功能區（小螢幕自動成列對齊） -->
+      <div class="w-full sm:w-auto flex flex-wrap items-center justify-between sm:justify-end gap-2">
+        <!-- 精簡人數輸入框（隨時可改人數重新倒入，上限 50） -->
+        <div class="flex items-center gap-1.5">
+          <label for="headerCountInput" class="text-xs md:text-sm font-black text-indigo-200 shrink-0">人數：</label>
+          <input id="headerCountInput" type="number" inputmode="numeric" min="1" max="50" placeholder="1-50"
+            class="pixel-input w-16 sm:w-20 py-1 text-sm md:text-base" aria-label="輸入人數（1 到 50）" />
+          <button id="btnHeaderPour" type="button" class="pixel-btn btn-gold px-2.5 sm:px-3 py-1 text-xs md:text-sm shrink-0">
+            倒入
+          </button>
+        </div>
 
-      <!-- 右上功能鈕（自訂名單、音效、全螢幕） -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btnOpenCustom" type="button" class="pixel-btn btn-green px-3 py-1.5 text-xs md:text-sm">
-          ＋ 自訂名單
-        </button>
-        <button id="btnSound" type="button" class="pixel-btn btn-slate px-3 py-1.5 text-xs md:text-sm" title="切換 16-bit 音效">
-          <span id="soundIcon">🔊</span>
-          <span id="soundText" class="hidden sm:inline">音效開</span>
-        </button>
-        <button id="btnFullscreen" type="button" class="pixel-btn btn-blue px-3 py-1.5 text-xs md:text-sm" title="切換全螢幕（適合教室投影）">
-          ⛶ <span class="hidden sm:inline">全螢幕</span>
-        </button>
+        <!-- 右上功能鈕（自訂名單、音效、全螢幕） -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btnOpenCustom" type="button" class="pixel-btn btn-green px-2.5 sm:px-3 py-1.5 text-xs md:text-sm">
+            ＋ <span class="hidden xs:inline sm:inline">自訂名單</span>
+          </button>
+          <button id="btnSound" type="button" class="pixel-btn btn-slate px-2.5 sm:px-3 py-1.5 text-xs md:text-sm" title="切換 16-bit 音效">
+            <span id="soundIcon">🔊</span>
+            <span id="soundText" class="hidden md:inline">音效開</span>
+          </button>
+          <button id="btnFullscreen" type="button" class="pixel-btn btn-blue px-2.5 sm:px-3 py-1.5 text-xs md:text-sm" title="切換全螢幕（適合教室投影）">
+            ⛶ <span class="hidden md:inline">全螢幕</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -270,49 +299,68 @@
   <!-- =========================================================================
        主內容區：左側透明球槽舞台 ＋ 右側已抽出紀錄區
   ========================================================================= -->
-  <main class="w-full max-w-6xl mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+  <main class="w-full max-w-6xl mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-4">
 
     <!-- 左側主舞台：透明球槽與抽籤按鈕 -->
     <section class="lg:col-span-8 pixel-box p-3 md:p-5 flex flex-col justify-between gap-3">
       <!-- 當前狀態列 -->
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-4 border-[#0a0d1c]">
-        <div class="flex items-center gap-2.5">
-          <span id="statusDot" class="inline-block w-3 h-3 bg-slate-400 border-2 border-[#0a0d1c]"></span>
-          <h2 id="currentClassTitle" class="text-lg md:text-2xl font-black text-white tracking-wide" style="text-shadow: 2px 2px 0 #0a0d1c;">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="statusDot" class="inline-block w-3 h-3 shrink-0 bg-slate-400 border-2 border-[#0a0d1c]"></span>
+          <h2 id="currentClassTitle" class="text-base sm:text-lg md:text-2xl font-black text-white tracking-wide truncate" style="text-shadow: 2px 2px 0 #0a0d1c;">
             尚未倒入彩球
           </h2>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 md:gap-3">
-          <div class="pixel-box-dark px-3 py-1 text-sm md:text-base font-black text-amber-300">
-            剩餘 <span id="remainCount" class="text-white text-lg md:text-xl mx-0.5">0</span>
+          <div class="pixel-box-dark px-2.5 sm:px-3 py-1 text-xs sm:text-sm md:text-base font-black text-amber-300">
+            剩餘 <span id="remainCount" class="text-white text-base sm:text-lg md:text-xl mx-0.5">0</span>
             <span class="text-indigo-300 text-xs md:text-sm">/ <span id="totalCount">0</span> 顆</span>
-            <span id="removedCountHint" class="hidden text-rose-300 text-xs ml-1.5">(已移出 0)</span>
+            <span id="removedCountHint" class="hidden text-rose-300 text-xs ml-1">(已移出 0)</span>
           </div>
-          <button id="btnReset" type="button" class="pixel-btn btn-slate px-3 py-1 text-xs md:text-sm" title="全部重置並放回所有彩球" disabled>
+          <button id="btnReset" type="button" class="pixel-btn btn-slate px-2.5 sm:px-3 py-1 text-xs md:text-sm" title="全部重置並放回所有彩球" disabled>
             ↺ 全部放回
           </button>
         </div>
       </div>
 
       <!-- 16-bit 透明球槽畫布容器 -->
-      <div id="tankWrapper" class="relative w-full flex-1 min-h-[300px] sm:min-h-[360px] md:min-h-[410px] pixel-box-dark overflow-hidden">
+      <div id="tankWrapper" class="relative w-full flex-1 min-h-[320px] sm:min-h-[370px] md:min-h-[420px] pixel-box-dark overflow-hidden">
         <canvas id="tankCanvas"></canvas>
 
-        <!-- 初始空球槽引導遮罩（確定人數後才倒入彩球） -->
-        <div id="welcomeOverlay" class="absolute inset-0 bg-[#0d1126]/65 flex flex-col items-center justify-center p-4 text-center">
-          <div class="text-2xl sm:text-3xl md:text-4xl font-black text-amber-300 mb-2" style="text-shadow: 4px 4px 0 #0a0d1c;">
-            請選擇人數倒入彩球
+        <!-- 初始空球槽引導遮罩（輸入 1~50 人數或貼上自訂名單後才倒入彩球） -->
+        <div id="welcomeOverlay" class="absolute inset-0 bg-[#0d1126]/72 flex flex-col items-center justify-center p-4 text-center overflow-y-auto">
+          <div class="text-xl sm:text-3xl md:text-4xl font-black text-amber-300 mb-1.5" style="text-shadow: 4px 4px 0 #0a0d1c;">
+            請輸入人數倒入彩球
           </div>
-          <p class="text-indigo-200 font-bold mb-5 text-xs sm:text-sm md:text-base">
-            點選下方人數或自訂名單，即可將編號彩球倒入透明球槽
+          <p class="text-indigo-200 font-bold mb-4 sm:mb-5 text-xs sm:text-sm md:text-base">
+            輸入 1 ～ 50 人後按 Enter，或點選下方貼上自訂名單
           </p>
-          <div id="welcomePresetBtns" class="flex flex-wrap items-center justify-center gap-3 mb-3">
-            <!-- 由 JS 動態產生 35 / 40 / 45 倒入按鈕 -->
+
+          <!-- 16-bit 數字輸入與觸控微調列（RWD 兼顧鍵盤與觸控操作） -->
+          <div class="flex items-center justify-center gap-2 sm:gap-3 mb-3.5 sm:mb-4">
+            <button id="btnWelcomeMinus" type="button" class="pixel-btn btn-slate w-11 h-12 sm:w-12 sm:h-14 text-xl sm:text-2xl" aria-label="減少人數">
+              −
+            </button>
+            <input id="welcomeCountInput" type="number" inputmode="numeric" min="1" max="50" placeholder="1~50"
+              class="pixel-input w-28 sm:w-32 h-12 sm:h-14 text-2xl sm:text-3xl" aria-label="輸入抽籤人數（1 到 50）" />
+            <button id="btnWelcomePlus" type="button" class="pixel-btn btn-slate w-11 h-12 sm:w-12 sm:h-14 text-xl sm:text-2xl" aria-label="增加人數">
+              ＋
+            </button>
           </div>
-          <button id="btnWelcomeCustom" type="button" class="pixel-btn btn-green px-5 py-2 text-sm md:text-base mt-1">
-            ＋ 貼上自訂名單倒入
-          </button>
+
+          <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+            <button id="btnWelcomePour" type="button" class="pixel-btn btn-gold px-6 sm:px-8 py-2.5 text-base sm:text-xl">
+              ▼ 倒入彩球
+            </button>
+            <button id="btnWelcomeCustom" type="button" class="pixel-btn btn-green px-4 sm:px-5 py-2.5 text-sm sm:text-base">
+              ＋ 自訂名單
+            </button>
+          </div>
+
+          <p class="hidden sm:block text-xs text-indigo-300/90 font-bold mt-4">
+            提示：輸入數字按 <kbd class="px-1.5 py-0.5 bg-[#10152b] border-2 border-[#0a0d1c] rounded text-amber-300">Enter</kbd> 立即倒入，倒完按 <kbd class="px-1.5 py-0.5 bg-[#10152b] border-2 border-[#0a0d1c] rounded text-amber-300">Space</kbd> 即可開抽
+          </p>
         </div>
 
         <!-- 空槽提示遮罩（全數抽完或全數移出時顯示） -->
@@ -332,7 +380,7 @@
       <!-- 底部主抽籤按鈕區 -->
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
         <button id="btnDraw" type="button" class="pixel-btn btn-red w-full sm:w-auto sm:min-w-[280px] px-8 py-3.5 md:py-4 text-xl md:text-2xl tracking-widest" disabled>
-          <span>請先選擇人數</span>
+          <span>請先輸入人數</span>
         </button>
         <div class="text-xs text-indigo-300 font-bold hidden md:block">
           快捷鍵：<kbd class="px-2 py-0.5 bg-[#10152b] border-2 border-[#0a0d1c] rounded text-amber-300">Space</kbd> 抽籤 / 關閉結果
@@ -341,7 +389,7 @@
     </section>
 
     <!-- 右側面板：已抽出紀錄清單 -->
-    <aside class="lg:col-span-4 pixel-box p-3 md:p-5 flex flex-col gap-3 max-h-[520px] lg:max-h-none">
+    <aside class="lg:col-span-4 pixel-box p-3 md:p-5 flex flex-col gap-3 max-h-[460px] lg:max-h-none">
       <div class="flex items-center justify-between gap-2 pb-2 border-b-4 border-[#0a0d1c]">
         <div class="flex items-center gap-2">
           <span class="text-lg">📋</span>
@@ -365,7 +413,7 @@
       </div>
 
       <!-- 已抽出捲動清單 -->
-      <div class="pixel-box-dark flex-1 min-h-[200px] lg:min-h-[360px] p-2.5 overflow-y-auto pixel-scroll">
+      <div class="pixel-box-dark flex-1 min-h-[180px] lg:min-h-[360px] p-2.5 overflow-y-auto pixel-scroll">
         <div id="historyEmpty" class="h-full flex flex-col items-center justify-center text-center text-indigo-300/70 py-8 px-4">
           <div class="text-3xl mb-2">🎱</div>
           <p class="font-bold text-sm">尚未抽出任何項目</p>
@@ -377,40 +425,40 @@
   </main>
 
   <!-- =========================================================================
-       大螢幕超大結果揭曉彈窗（專為教室投影設計）
+       大螢幕超大結果揭曉彈窗（專為教室投影與 RWD 螢幕設計）
   ========================================================================= -->
-  <div id="revealModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070a17]/90 overflow-hidden">
+  <div id="revealModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#070a17]/90 overflow-hidden">
     <!-- 旋轉像素光芒與彩紙煙火畫布 -->
     <div class="sunburst-bg"></div>
     <canvas id="confettiCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
 
-    <div id="revealCard" class="relative z-10 w-full max-w-4xl pixel-box p-6 sm:p-8 md:p-12 text-center reveal-card-anim" style="background: linear-gradient(180deg, #2a3463 0%, #1a2142 100%);">
+    <div id="revealCard" class="relative z-10 w-full max-w-4xl pixel-box p-5 sm:p-8 md:p-12 text-center reveal-card-anim" style="background: linear-gradient(180deg, #2a3463 0%, #1a2142 100%);">
       <!-- 頂部彩球徽章與抽次資訊 -->
-      <div class="flex flex-col items-center justify-center gap-3 mb-4 md:mb-6">
-        <div id="revealBallPreview" class="float-bob relative w-16 h-16 md:w-20 md:h-20 rounded-full border-4 border-[#0a0d1c] shadow-lg flex items-center justify-center">
-          <div class="absolute top-2 left-2.5 w-3 h-3 md:w-3.5 md:h-3.5 bg-white/80 rounded-sm"></div>
-          <span id="revealBallNum" class="px-1.5 py-0.5 bg-white/95 text-[#0a0d1c] font-black text-lg md:text-2xl leading-none rounded border-2 border-[#0a0d1c] shadow-sm">
+      <div class="flex flex-col items-center justify-center gap-2.5 sm:gap-3 mb-4 md:mb-6">
+        <div id="revealBallPreview" class="float-bob relative w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full border-4 border-[#0a0d1c] shadow-lg flex items-center justify-center">
+          <div class="absolute top-1.5 left-2 sm:top-2 sm:left-2.5 w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 bg-white/80 rounded-sm"></div>
+          <span id="revealBallNum" class="px-1.5 py-0.5 bg-white/95 text-[#0a0d1c] font-black text-base sm:text-lg md:text-2xl leading-none rounded border-2 border-[#0a0d1c] shadow-sm">
             15
           </span>
         </div>
-        <div id="revealSubLabel" class="inline-block px-4 py-1 bg-[#12172e] border-4 border-[#0a0d1c] rounded text-amber-300 font-black text-base md:text-xl tracking-widest">
+        <div id="revealSubLabel" class="inline-block px-3 sm:px-4 py-1 bg-[#12172e] border-4 border-[#0a0d1c] rounded text-amber-300 font-black text-sm sm:text-base md:text-xl tracking-widest">
           第 1 抽 · 1 ~ 35 號
         </div>
       </div>
 
       <!-- 超大字體中獎結果顯示框 -->
-      <div class="pixel-box-dark py-8 sm:py-10 md:py-14 px-4 sm:px-8 mb-6 md:mb-8 flex items-center justify-center min-h-[160px] sm:min-h-[210px] md:min-h-[250px]">
+      <div class="pixel-box-dark py-7 sm:py-10 md:py-14 px-3 sm:px-8 mb-5 sm:mb-6 md:mb-8 flex items-center justify-center min-h-[140px] sm:min-h-[210px] md:min-h-[250px]">
         <div id="revealResultText" class="font-black text-white leading-tight break-words w-full" style="text-shadow: 5px 5px 0 #0a0d1c;">
           15 號
         </div>
       </div>
 
       <!-- 彈窗操作按鈕 -->
-      <div class="flex flex-wrap items-center justify-center gap-3 md:gap-4">
-        <button id="btnRevealDrawAgain" type="button" class="pixel-btn btn-red px-6 py-3 md:px-8 md:py-4 text-lg md:text-2xl">
+      <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4">
+        <button id="btnRevealDrawAgain" type="button" class="pixel-btn btn-red px-5 py-2.5 sm:px-6 sm:py-3 md:px-8 md:py-4 text-base sm:text-lg md:text-2xl">
           ★ 再抽下一顆
         </button>
-        <button id="btnRevealClose" type="button" class="pixel-btn btn-gold px-6 py-3 md:px-8 md:py-4 text-lg md:text-2xl">
+        <button id="btnRevealClose" type="button" class="pixel-btn btn-gold px-5 py-2.5 sm:px-6 sm:py-3 md:px-8 md:py-4 text-base sm:text-lg md:text-2xl">
           ✓ 確認返回
         </button>
       </div>
@@ -420,8 +468,8 @@
   <!-- =========================================================================
        自訂名單彈窗（臨時貼上姓名、座號或任何項目）
   ========================================================================= -->
-  <div id="customModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#070a17]/80">
-    <div class="w-full max-w-xl pixel-box p-4 sm:p-6">
+  <div id="customModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-[#070a17]/80">
+    <div class="w-full max-w-xl pixel-box p-4 sm:p-6 max-h-[90vh] overflow-y-auto pixel-scroll">
       <div class="flex items-center justify-between pb-3 mb-4 border-b-4 border-[#0a0d1c]">
         <h3 class="text-lg md:text-xl font-black text-amber-300" style="text-shadow: 2px 2px 0 #0a0d1c;">
           ＋ 自訂名單倒入球槽
@@ -472,11 +520,11 @@
   <!-- =========================================================================
        剩餘名單檢視與單獨移出／放回彈窗
   ========================================================================= -->
-  <div id="remainModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#070a17]/80">
-    <div class="w-full max-w-2xl pixel-box p-4 sm:p-6 flex flex-col max-h-[85vh]">
-      <div class="flex items-center justify-between pb-3 mb-2 border-b-4 border-[#0a0d1c]">
+  <div id="remainModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-[#070a17]/80">
+    <div class="w-full max-w-2xl pixel-box p-4 sm:p-6 flex flex-col max-h-[86vh]">
+      <div class="flex items-center justify-between gap-2 pb-3 mb-2 border-b-4 border-[#0a0d1c]">
         <div>
-          <h3 class="text-lg md:text-xl font-black text-amber-300" style="text-shadow: 2px 2px 0 #0a0d1c;">
+          <h3 class="text-base sm:text-lg md:text-xl font-black text-amber-300" style="text-shadow: 2px 2px 0 #0a0d1c;">
             👀 球槽內剩餘名單（<span id="remainModalCount">0</span> 顆）
           </h3>
           <p class="text-xs text-indigo-200 font-bold mt-0.5">
@@ -493,7 +541,7 @@
 
       <!-- 已手動移出區（點選可隨時放回球槽） -->
       <div id="removedSection" class="hidden mt-3 pt-3 border-t-4 border-[#0a0d1c]">
-        <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center justify-between gap-2 mb-2">
           <h4 class="text-sm font-black text-rose-300">
             已手動移出（<span id="removedModalCount">0</span> 顆）
           </h4>
@@ -534,22 +582,18 @@
   </div>
 
   <!-- 底部 Toast 訊息提示框（取代原生 alert） -->
-  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
-    <div id="toastText" class="pixel-box px-5 py-2.5 text-sm md:text-base font-black text-amber-300 whitespace-nowrap" style="background-color: #161d3b;">
+  <div id="toastBox" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 max-w-[92vw]">
+    <div id="toastText" class="pixel-box px-4 sm:px-5 py-2.5 text-xs sm:text-sm md:text-base font-black text-amber-300 text-center" style="background-color: #161d3b;">
       訊息提示
     </div>
   </div>
 
   <script>
     /* =========================================================================
-       【預設人數設定區】
-       日後上傳至 GitHub，只需修改這裡即可快速增減按鈕（例如改人數或排除空號）
+       【人數輸入上限設定區】
     ========================================================================= */
-    const CLASS_PRESETS = [
-      { id: 'num35', label: '35', name: '1 ~ 35 號', count: 35, exclude: [], suffix: ' 號' },
-      { id: 'num40', label: '40', name: '1 ~ 40 號', count: 40, exclude: [], suffix: ' 號' },
-      { id: 'num45', label: '45', name: '1 ~ 45 號', count: 45, exclude: [], suffix: ' 號' }
-    ];
+    const MIN_COUNT = 1;
+    const MAX_COUNT = 50;
 
     /* =========================================================================
        16-BIT 彩球調色盤（明亮高飽和、復古遊戲質感）
@@ -670,10 +714,10 @@
     const sfx = new RetroSoundEngine();
 
     /* =========================================================================
-       核心狀態管理（初始保持清空，等確定人數後再倒入彩球）
+       核心狀態管理（初始保持清空，等輸入人數後再倒入彩球）
     ========================================================================= */
     const state = {
-      activeTabId: null,
+      activeMode: 'none',  // 'none' | 'number' | 'custom'
       className: '尚未倒入彩球',
       allItems: [],        // 全部原始項目 [{ id, label, ballNum, colorIdx }]
       remainingItems: [],  // 尚未抽出的項目
@@ -688,7 +732,8 @@
        DOM 元素參照
     ========================================================================= */
     const dom = {
-      classTabs: document.getElementById('classTabs'),
+      headerCountInput: document.getElementById('headerCountInput'),
+      btnHeaderPour: document.getElementById('btnHeaderPour'),
       statusDot: document.getElementById('statusDot'),
       currentClassTitle: document.getElementById('currentClassTitle'),
       remainCount: document.getElementById('remainCount'),
@@ -700,7 +745,10 @@
       tankWrapper: document.getElementById('tankWrapper'),
       tankCanvas: document.getElementById('tankCanvas'),
       welcomeOverlay: document.getElementById('welcomeOverlay'),
-      welcomePresetBtns: document.getElementById('welcomePresetBtns'),
+      welcomeCountInput: document.getElementById('welcomeCountInput'),
+      btnWelcomeMinus: document.getElementById('btnWelcomeMinus'),
+      btnWelcomePlus: document.getElementById('btnWelcomePlus'),
+      btnWelcomePour: document.getElementById('btnWelcomePour'),
       btnWelcomeCustom: document.getElementById('btnWelcomeCustom'),
       emptyOverlay: document.getElementById('emptyOverlay'),
       emptyOverlayTitle: document.getElementById('emptyOverlayTitle'),
@@ -770,7 +818,7 @@
       pourQueue: [],   // 待從上方出球口倒入的彩球佇列
       pourTimer: 0,    // 倒球節奏計時器
       bubbles: [],     // 氣流上升的像素氣泡與風線
-      ballRadius: 10,  // 依球數自動縮放，確保 45 顆球寬敞且數字清晰
+      ballRadius: 10,  // 依球數自動縮放，確保 50 顆球寬敞且數字清晰
       shakeX: 0,
       shakeY: 0,
       ledTick: 0,
@@ -900,24 +948,27 @@
       return off;
     }
 
-    // 計算低解析度像素畫布尺寸與透明球槽幾何位置（響應視窗縮放）
+    // 等比例計算低解析度像素畫布尺寸（確保手機、平板、大螢幕皆維持正圓像素與充足容納空間）
     function resizeTankCanvas() {
       const rect = dom.tankWrapper.getBoundingClientRect();
       const cw = Math.max(240, rect.width || 600);
       const ch = Math.max(240, rect.height || 380);
 
-      // 保持每個 16-bit 邏輯像素在螢幕上約為 2~3 CSS 像素，呈現銳利像素感
-      const pixelScale = cw < 420 ? 2 : 2.5;
-      sim.vw = Math.max(180, Math.round(cw / pixelScale));
-      sim.vh = Math.max(150, Math.round(ch / pixelScale));
+      // 以單一比例縮放寬與高，維持 1:1 像素不變形，同時保證 50 顆球有足夠空間
+      const maxScaleW = cw / 210;
+      const maxScaleH = ch / 175;
+      const pixelScale = Math.max(1, Math.min(2.5, maxScaleW, maxScaleH));
+
+      sim.vw = Math.round(cw / pixelScale);
+      sim.vh = Math.round(ch / pixelScale);
 
       dom.tankCanvas.width = sim.vw;
       dom.tankCanvas.height = sim.vh;
 
       // 透明球槽外框定位
-      const marginX = Math.max(14, Math.round(sim.vw * 0.09));
-      const topH = Math.max(30, Math.round(sim.vh * 0.17));
-      const baseH = Math.max(24, Math.round(sim.vh * 0.14));
+      const marginX = Math.max(12, Math.round(sim.vw * 0.08));
+      const topH = Math.max(28, Math.round(sim.vh * 0.16));
+      const baseH = Math.max(22, Math.round(sim.vh * 0.13));
 
       sim.tank = {
         x: marginX,
@@ -943,7 +994,7 @@
       const count = Math.max(1, Math.min(55, state.remainingItems.length || state.allItems.length || 35));
       const area = sim.tank.w * sim.tank.h;
       const idealR = Math.sqrt((area * 0.44) / (count * Math.PI));
-      const minR = 8;
+      const minR = 7;
       const maxR = Math.min(14, Math.floor(sim.chute.w * 0.42));
       sim.ballRadius = Math.max(minR, Math.min(maxR, Math.floor(idealR)));
     }
@@ -962,7 +1013,7 @@
       }
     }
 
-    // 依目前剩餘項目開始「從上方倒入球槽」動畫（45 人以下完全 1 對 1 真實呈現）
+    // 依目前剩餘項目開始「從上方倒入球槽」動畫（50 人以下完全 1 對 1 真實呈現）
     function populateBallsFromRemaining() {
       recalcBallRadius();
       sim.balls = [];
@@ -1444,9 +1495,9 @@
       return String(fallbackIndex);
     }
 
-    // 初始清空狀態（尚未選擇人數，透明球槽保持淨空）
+    // 初始清空狀態（透明球槽保持淨空，桌機版自動對焦輸入框）
     function initEmptyState() {
-      state.activeTabId = null;
+      state.activeMode = 'none';
       state.className = '尚未倒入彩球';
       state.allItems = [];
       state.remainingItems = [];
@@ -1458,50 +1509,71 @@
       sim.pourQueue = [];
       sim.extractBall = null;
 
-      renderClassTabs();
-      renderWelcomePresetBtns();
       updateUI();
+
+      // 僅在具備滑鼠與實體鍵盤的桌機環境自動對焦，避免手機平板一開頁彈出虛擬鍵盤
+      const isDesktopPointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+      if (isDesktopPointer) {
+        setTimeout(() => {
+          if (state.allItems.length === 0) {
+            dom.welcomeCountInput.focus();
+          }
+        }, 80);
+      }
     }
 
-    // 依預設人數設定產生名單項目
-    function buildItemsFromPreset(preset) {
-      const excludeSet = new Set(preset.exclude || []);
-      const suffix = preset.suffix !== undefined ? preset.suffix : ' 號';
+    // 驗證輸入人數並倒入 1 ~ N 號編號彩球
+    function pourFromCountInput(sourceInput) {
+      if (state.phase === 'mixing' || state.phase === 'extracting') return;
+
+      const raw = String(sourceInput.value || '').trim();
+      const count = parseInt(raw, 10);
+
+      if (!raw || Number.isNaN(count) || count < MIN_COUNT || count > MAX_COUNT) {
+        sfx.remove();
+        showToast(`請輸入 ${MIN_COUNT} 到 ${MAX_COUNT} 之間的人數！`);
+        sourceInput.focus();
+        sourceInput.select();
+        return;
+      }
+
+      // 同步頂部與中央輸入框數字，並主動取消焦點讓空白鍵可直接抽籤
+      dom.welcomeCountInput.value = String(count);
+      dom.headerCountInput.value = String(count);
+      sourceInput.blur();
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+
       const items = [];
-      for (let n = 1; n <= preset.count; n++) {
-        if (excludeSet.has(n)) continue;
+      const now = Date.now();
+      for (let n = 1; n <= count; n++) {
         items.push({
-          id: `${preset.id}_${n}_${Date.now()}`,
-          label: `${n}${suffix}`,
+          id: `num_${n}_${now}`,
+          label: `${n} 號`,
           ballNum: String(n),
           colorIdx: (n - 1) % BALL_PALETTE.length
         });
       }
-      return items;
-    }
 
-    // 切換至指定預設人數並倒入彩球
-    function loadPresetClass(presetId, playSound = true) {
-      const preset = CLASS_PRESETS.find(c => c.id === presetId) || CLASS_PRESETS[0];
-      state.activeTabId = preset.id;
-      state.className = preset.name;
-      state.allItems = buildItemsFromPreset(preset);
-      state.remainingItems = [...state.allItems];
+      state.activeMode = 'number';
+      state.className = count === 1 ? '1 號' : `1 ~ ${count} 號`;
+      state.allItems = items;
+      state.remainingItems = [...items];
       state.drawnItems = [];
       state.removedItems = [];
       state.chosenItem = null;
 
-      if (playSound) sfx.pour();
-      renderClassTabs();
+      sfx.pour();
       populateBallsFromRemaining();
       updateUI();
-      showToast(`已倒入 ${preset.name}（共 ${state.allItems.length} 顆編號彩球）`);
+      showToast(`已倒入 ${state.className}（共 ${count} 顆編號彩球）`);
     }
 
     // 載入使用者臨時貼上的自訂名單並倒入彩球
     function loadCustomItems(title, rawLabels) {
       const cleanTitle = title.trim() || '自訂名單';
-      state.activeTabId = 'custom';
+      state.activeMode = 'custom';
       state.className = cleanTitle;
       state.allItems = rawLabels.map((label, idx) => ({
         id: `custom_${idx}_${Date.now()}`,
@@ -1514,8 +1586,11 @@
       state.removedItems = [];
       state.chosenItem = null;
 
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+
       sfx.pour();
-      renderClassTabs();
       populateBallsFromRemaining();
       updateUI();
       showToast(`已倒入「${cleanTitle}」共 ${state.allItems.length} 顆編號彩球！`);
@@ -1756,12 +1831,12 @@
       dom.revealSubLabel.textContent = `第 ${orderNum} 抽 · ${state.className}`;
       dom.revealResultText.textContent = item.label;
 
-      // 依字數自動調整超大字體，確保教室最後一排也清晰無比
+      // 依字數自動調整超大字體，確保手機不爆版、教室最後一排也清晰無比
       const charLen = item.label.length;
       if (charLen <= 4) {
-        dom.revealResultText.className = 'font-black text-white leading-none break-words w-full text-7xl sm:text-8xl md:text-9xl';
+        dom.revealResultText.className = 'font-black text-white leading-none break-words w-full text-6xl sm:text-8xl md:text-9xl';
       } else if (charLen <= 8) {
-        dom.revealResultText.className = 'font-black text-white leading-tight break-words w-full text-5xl sm:text-7xl md:text-8xl';
+        dom.revealResultText.className = 'font-black text-white leading-tight break-words w-full text-4xl sm:text-7xl md:text-8xl';
       } else {
         dom.revealResultText.className = 'font-black text-white leading-tight break-words w-full text-3xl sm:text-5xl md:text-6xl';
       }
@@ -1794,38 +1869,6 @@
     /* =========================================================================
        介面渲染與輔助功能
     ========================================================================= */
-    function renderClassTabs() {
-      dom.classTabs.innerHTML = '';
-      CLASS_PRESETS.forEach(preset => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const isActive = state.activeTabId === preset.id;
-        btn.className = `pixel-btn px-4 py-1.5 min-w-[54px] text-sm md:text-base ${isActive ? 'btn-tab-active' : 'btn-slate'}`;
-        btn.textContent = preset.label || String(preset.count);
-        btn.title = `倒入 ${preset.name}`;
-        btn.addEventListener('click', () => {
-          if (state.phase === 'mixing' || state.phase === 'extracting') return;
-          loadPresetClass(preset.id, true);
-        });
-        dom.classTabs.appendChild(btn);
-      });
-    }
-
-    // 渲染初始空槽中央的快速人數倒入按鈕
-    function renderWelcomePresetBtns() {
-      dom.welcomePresetBtns.innerHTML = '';
-      CLASS_PRESETS.forEach(preset => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'pixel-btn btn-gold px-6 py-2.5 text-lg md:text-xl min-w-[92px]';
-        btn.textContent = `${preset.label} 人`;
-        btn.addEventListener('click', () => {
-          loadPresetClass(preset.id, true);
-        });
-        dom.welcomePresetBtns.appendChild(btn);
-      });
-    }
-
     function updateUI() {
       const activeTotal = Math.max(0, state.allItems.length - state.removedItems.length);
       dom.currentClassTitle.textContent = state.className;
@@ -1846,17 +1889,18 @@
       const isEmpty = state.remainingItems.length === 0;
 
       // 狀態指示燈顏色
-      dom.statusDot.className = `inline-block w-3 h-3 border-2 border-[#0a0d1c] ${
+      dom.statusDot.className = `inline-block w-3 h-3 shrink-0 border-2 border-[#0a0d1c] ${
         !hasPool ? 'bg-slate-400' : (isEmpty ? 'bg-rose-400' : 'bg-emerald-400')
       }`;
 
-      // 全部放回按鈕：尚未倒入任何彩球時禁用
+      // 全部放回與頂部倒入按鈕狀態
       dom.btnReset.disabled = !hasPool || isDrawing || isPouring;
+      dom.btnHeaderPour.disabled = isDrawing;
 
       // 控制主抽籤按鈕狀態
       dom.btnDraw.disabled = !hasPool || isDrawing || isPouring || isEmpty;
       if (!hasPool) {
-        dom.btnDraw.innerHTML = '<span>請先選擇人數</span>';
+        dom.btnDraw.innerHTML = '<span>請先輸入人數</span>';
       } else if (isPouring) {
         dom.btnDraw.innerHTML = '<span>▼ 倒入彩球中... ▼</span>';
       } else if (isDrawing) {
@@ -1982,6 +2026,35 @@
         ro.observe(dom.tankWrapper);
       }
 
+      // 空球槽中央人數輸入、微調與倒入
+      const stepWelcomeCount = (delta) => {
+        sfx.click();
+        const current = parseInt(dom.welcomeCountInput.value, 10);
+        let next = Number.isNaN(current) ? (delta > 0 ? MIN_COUNT : MIN_COUNT) : current + delta;
+        next = Math.max(MIN_COUNT, Math.min(MAX_COUNT, next));
+        dom.welcomeCountInput.value = String(next);
+        dom.headerCountInput.value = String(next);
+      };
+
+      dom.btnWelcomeMinus.addEventListener('click', () => stepWelcomeCount(-1));
+      dom.btnWelcomePlus.addEventListener('click', () => stepWelcomeCount(1));
+      dom.btnWelcomePour.addEventListener('click', () => pourFromCountInput(dom.welcomeCountInput));
+      dom.welcomeCountInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          pourFromCountInput(dom.welcomeCountInput);
+        }
+      });
+
+      // 頂部精簡人數輸入與倒入
+      dom.btnHeaderPour.addEventListener('click', () => pourFromCountInput(dom.headerCountInput));
+      dom.headerCountInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          pourFromCountInput(dom.headerCountInput);
+        }
+      });
+
       // 主抽籤按鈕
       dom.btnDraw.addEventListener('click', startDrawSequence);
 
@@ -2039,13 +2112,13 @@
           if (!document.fullscreenElement) {
             const p = document.documentElement.requestFullscreen();
             if (p && p.catch) {
-              p.catch(() => showToast('目前預覽環境不支援全螢幕，部署到 GitHub 後即可使用'));
+              p.catch(() => showToast('目前環境不支援全螢幕模式'));
             }
           } else {
             document.exitFullscreen();
           }
         } catch (err) {
-          showToast('目前預覽環境不支援全螢幕');
+          showToast('目前環境不支援全螢幕模式');
         }
       });
 
@@ -2091,7 +2164,7 @@
       const openCustomModal = () => {
         if (state.phase === 'mixing' || state.phase === 'extracting') return;
         sfx.click();
-        dom.customTitleInput.value = state.activeTabId === 'custom' ? state.className : '自訂名單';
+        dom.customTitleInput.value = state.activeMode === 'custom' ? state.className : '自訂名單';
         dom.customListTextarea.value = state.allItems.map(i => i.label).join('\n');
         updateCustomCount();
         dom.customModal.classList.remove('hidden');
@@ -2154,7 +2227,7 @@
     }
 
     /* =========================================================================
-       網頁初始化入口（預設保持空球槽，等待選擇人數倒入）
+       網頁初始化入口（預設保持空球槽，等待輸入人數倒入）
     ========================================================================= */
     window.addEventListener('load', () => {
       resizeTankCanvas();
