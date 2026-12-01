@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>16-BIT Lottery Tank</title>
+  <title>Pixel Lottery Tank</title>
   <link rel="icon" type="image/png" href="https://d4cheap16.github.io/draw/roulette.png" />
   <link rel="apple-touch-icon" href="https://d4cheap16.github.io/draw/roulette.png" />
   <!-- 載入 Tailwind CSS -->
@@ -237,7 +237,7 @@
         </div>
         <div>
           <h1 class="text-lg md:text-2xl font-black tracking-wider text-amber-300 leading-tight" style="text-shadow: 3px 3px 0 #0a0d1c;">
-            16-BIT LOTTERY TANK
+            復古抽籤機
           </h1>
           <p class="text-[11px] md:text-xs text-indigo-200 font-bold tracking-wide">
             PIXEL LOTTERY TANK
@@ -283,12 +283,13 @@
           </h2>
         </div>
 
-        <div class="flex items-center gap-2 md:gap-3">
+        <div class="flex flex-wrap items-center gap-2 md:gap-3">
           <div class="pixel-box-dark px-3 py-1 text-sm md:text-base font-black text-amber-300">
             剩餘 <span id="remainCount" class="text-white text-lg md:text-xl mx-0.5">0</span>
             <span class="text-indigo-300 text-xs md:text-sm">/ <span id="totalCount">0</span> 顆</span>
+            <span id="removedCountHint" class="hidden text-rose-300 text-xs ml-1.5">(已移出 0)</span>
           </div>
-          <button id="btnReset" type="button" class="pixel-btn btn-slate px-3 py-1 text-xs md:text-sm" title="將所有已抽出的球放回桶子" disabled>
+          <button id="btnReset" type="button" class="pixel-btn btn-slate px-3 py-1 text-xs md:text-sm" title="全部重置並放回所有彩球" disabled>
             ↺ 全部放回
           </button>
         </div>
@@ -314,12 +315,12 @@
           </button>
         </div>
 
-        <!-- 空槽提示遮罩（全數抽完時顯示） -->
+        <!-- 空槽提示遮罩（全數抽完或全數移出時顯示） -->
         <div id="emptyOverlay" class="hidden absolute inset-0 bg-[#0d1126]/80 flex flex-col items-center justify-center p-4 text-center">
-          <div class="text-2xl md:text-4xl font-black text-amber-300 mb-2" style="text-shadow: 4px 4px 0 #0a0d1c;">
+          <div id="emptyOverlayTitle" class="text-2xl md:text-4xl font-black text-amber-300 mb-2" style="text-shadow: 4px 4px 0 #0a0d1c;">
             球槽已全數抽完！
           </div>
-          <p class="text-indigo-200 font-bold mb-5 text-sm md:text-base">
+          <p id="emptyOverlayDesc" class="text-indigo-200 font-bold mb-5 text-sm md:text-base">
             所有項目都已經抽出並記錄在右側清單中
           </p>
           <button id="btnEmptyReset" type="button" class="pixel-btn btn-gold px-6 py-3 text-base md:text-lg">
@@ -355,7 +356,7 @@
 
       <!-- 輔助工具按鈕 -->
       <div class="grid grid-cols-2 gap-2">
-        <button id="btnPeekRemain" type="button" class="pixel-btn btn-slate py-1.5 text-xs md:text-sm">
+        <button id="btnPeekRemain" type="button" class="pixel-btn btn-slate py-1.5 text-xs md:text-sm" title="檢視剩餘名單，或中途單獨移出／放回彩球">
           👀 剩餘名單
         </button>
         <button id="btnCopyHistory" type="button" class="pixel-btn btn-blue py-1.5 text-xs md:text-sm">
@@ -469,22 +470,41 @@
   </div>
 
   <!-- =========================================================================
-       剩餘名單檢視彈窗
+       剩餘名單檢視與單獨移出／放回彈窗
   ========================================================================= -->
   <div id="remainModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#070a17]/80">
-    <div class="w-full max-w-2xl pixel-box p-4 sm:p-6 flex flex-col max-h-[82vh]">
-      <div class="flex items-center justify-between pb-3 mb-3 border-b-4 border-[#0a0d1c]">
-        <h3 class="text-lg md:text-xl font-black text-amber-300" style="text-shadow: 2px 2px 0 #0a0d1c;">
-          👀 球槽內剩餘名單（<span id="remainModalCount">0</span> 顆）
-        </h3>
-        <button id="btnCloseRemainModal" type="button" class="pixel-btn btn-slate px-2.5 py-1 text-sm">
+    <div class="w-full max-w-2xl pixel-box p-4 sm:p-6 flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between pb-3 mb-2 border-b-4 border-[#0a0d1c]">
+        <div>
+          <h3 class="text-lg md:text-xl font-black text-amber-300" style="text-shadow: 2px 2px 0 #0a0d1c;">
+            👀 球槽內剩餘名單（<span id="remainModalCount">0</span> 顆）
+          </h3>
+          <p class="text-xs text-indigo-200 font-bold mt-0.5">
+            點右側 <span class="text-rose-300 font-black">✕</span> 可中途將該顆彩球移出球槽（不計入已抽出紀錄）
+          </p>
+        </div>
+        <button id="btnCloseRemainModal" type="button" class="pixel-btn btn-slate px-2.5 py-1 text-sm shrink-0">
           ✕
         </button>
       </div>
-      <div id="remainListGrid" class="pixel-box-dark p-3 overflow-y-auto pixel-scroll flex-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
+
+      <!-- 球槽內剩餘項目列表 -->
+      <div id="remainListGrid" class="pixel-box-dark p-3 overflow-y-auto pixel-scroll flex-1 min-h-[140px] grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 content-start"></div>
+
+      <!-- 已手動移出區（點選可隨時放回球槽） -->
+      <div id="removedSection" class="hidden mt-3 pt-3 border-t-4 border-[#0a0d1c]">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="text-sm font-black text-rose-300">
+            已手動移出（<span id="removedModalCount">0</span> 顆）
+          </h4>
+          <span class="text-xs text-indigo-300 font-bold">點擊項目可重新放回球槽</span>
+        </div>
+        <div id="removedListGrid" class="pixel-box-dark p-2.5 max-h-[120px] overflow-y-auto pixel-scroll flex flex-wrap gap-2"></div>
+      </div>
+
       <div class="pt-3 flex justify-end">
         <button id="btnCloseRemainModalFooter" type="button" class="pixel-btn btn-gold px-5 py-2 text-sm">
-          關閉
+          完成關閉
         </button>
       </div>
     </div>
@@ -497,17 +517,17 @@
     <div class="w-full max-w-md pixel-box p-5 text-center">
       <div class="text-3xl mb-2">↺</div>
       <h3 class="text-xl font-black text-amber-300 mb-2" style="text-shadow: 2px 2px 0 #0a0d1c;">
-        確定全部放回重抽？
+        確定全部重置放回？
       </h3>
       <p class="text-sm text-indigo-200 font-bold mb-5">
-        這將會清空目前的已抽出紀錄，並將所有編號彩球重新倒入透明球槽。
+        這將會清空「已抽出紀錄」與「已手動移出」清單，並把全部編號彩球重新倒入透明球槽。
       </p>
       <div class="flex items-center justify-center gap-3">
         <button id="btnCancelReset" type="button" class="pixel-btn btn-slate px-5 py-2 text-sm">
           取消
         </button>
         <button id="btnConfirmReset" type="button" class="pixel-btn btn-gold px-5 py-2 text-sm">
-          確定放回
+          確定重置
         </button>
       </div>
     </div>
@@ -602,6 +622,11 @@
         this.playTone(620, 0.045, 'square', 0.055, 0, 880);
       }
 
+      // 手動移出彩球的下降短音
+      remove() {
+        this.playTone(460, 0.065, 'square', 0.05, 0, 210);
+      }
+
       // 倒入新球槽的清脆音效
       pour() {
         [392, 493.88, 587.33, 783.99].forEach((f, idx) => {
@@ -653,6 +678,7 @@
       allItems: [],        // 全部原始項目 [{ id, label, ballNum, colorIdx }]
       remainingItems: [],  // 尚未抽出的項目
       drawnItems: [],      // 已抽出的紀錄 [{ id, label, ballNum, colorIdx, order }]
+      removedItems: [],    // 途中手動移出的項目 [{ id, label, ballNum, colorIdx }]
       phase: 'idle',       // 'idle' | 'pouring' | 'mixing' | 'extracting' | 'revealed'
       phaseTimer: 0,
       chosenItem: null
@@ -667,6 +693,7 @@
       currentClassTitle: document.getElementById('currentClassTitle'),
       remainCount: document.getElementById('remainCount'),
       totalCount: document.getElementById('totalCount'),
+      removedCountHint: document.getElementById('removedCountHint'),
       drawnBadge: document.getElementById('drawnBadge'),
       historyList: document.getElementById('historyList'),
       historyEmpty: document.getElementById('historyEmpty'),
@@ -676,6 +703,8 @@
       welcomePresetBtns: document.getElementById('welcomePresetBtns'),
       btnWelcomeCustom: document.getElementById('btnWelcomeCustom'),
       emptyOverlay: document.getElementById('emptyOverlay'),
+      emptyOverlayTitle: document.getElementById('emptyOverlayTitle'),
+      emptyOverlayDesc: document.getElementById('emptyOverlayDesc'),
       btnDraw: document.getElementById('btnDraw'),
       btnReset: document.getElementById('btnReset'),
       btnEmptyReset: document.getElementById('btnEmptyReset'),
@@ -708,10 +737,13 @@
       btnCustomCancel: document.getElementById('btnCustomCancel'),
       btnCustomApply: document.getElementById('btnCustomApply'),
 
-      // 剩餘名單彈窗
+      // 剩餘名單與單獨移出彈窗
       remainModal: document.getElementById('remainModal'),
       remainModalCount: document.getElementById('remainModalCount'),
       remainListGrid: document.getElementById('remainListGrid'),
+      removedSection: document.getElementById('removedSection'),
+      removedModalCount: document.getElementById('removedModalCount'),
+      removedListGrid: document.getElementById('removedListGrid'),
       btnCloseRemainModal: document.getElementById('btnCloseRemainModal'),
       btnCloseRemainModalFooter: document.getElementById('btnCloseRemainModalFooter'),
 
@@ -1400,7 +1432,7 @@
     }
 
     /* =========================================================================
-       名單載入、抽籤邏輯與介面更新
+       名單載入、單獨移出／放回、抽籤邏輯與介面更新
     ========================================================================= */
 
     // 從項目文字中提取顯示在彩球上的數字（純姓名則自動編上序號 1, 2, 3...）
@@ -1419,6 +1451,7 @@
       state.allItems = [];
       state.remainingItems = [];
       state.drawnItems = [];
+      state.removedItems = [];
       state.phase = 'idle';
       state.chosenItem = null;
       sim.balls = [];
@@ -1455,6 +1488,7 @@
       state.allItems = buildItemsFromPreset(preset);
       state.remainingItems = [...state.allItems];
       state.drawnItems = [];
+      state.removedItems = [];
       state.chosenItem = null;
 
       if (playSound) sfx.pour();
@@ -1477,6 +1511,7 @@
       }));
       state.remainingItems = [...state.allItems];
       state.drawnItems = [];
+      state.removedItems = [];
       state.chosenItem = null;
 
       sfx.pour();
@@ -1486,16 +1521,141 @@
       showToast(`已倒入「${cleanTitle}」共 ${state.allItems.length} 顆編號彩球！`);
     }
 
-    // 將全部已抽出的球放回球槽（重新倒入）
+    // 全部重置放回（清除已抽出紀錄與手動移出清單，全部彩球重新倒入）
     function resetCurrentPool() {
       if (state.allItems.length === 0) return;
       state.remainingItems = [...state.allItems];
       state.drawnItems = [];
+      state.removedItems = [];
       state.chosenItem = null;
       sfx.pour();
       populateBallsFromRemaining();
       updateUI();
-      showToast('已將全部彩球重新倒入球槽！');
+      showToast('已全部重置，並將所有彩球重新倒入球槽！');
+    }
+
+    // 途中單獨將某顆彩球移出球槽（不寫入已抽出紀錄）
+    function removeItemFromPool(itemId) {
+      if (state.phase !== 'idle') return;
+      const idx = state.remainingItems.findIndex(it => it.id === itemId);
+      if (idx === -1) return;
+
+      const [removed] = state.remainingItems.splice(idx, 1);
+      state.removedItems.push(removed);
+
+      // 同步移除球槽畫布中對應的彩球
+      const ballIdx = sim.balls.findIndex(b => b.itemId === itemId);
+      if (ballIdx !== -1) {
+        sim.balls.splice(ballIdx, 1);
+      }
+
+      // 若為超過 55 顆的自訂大名單，補進一顆尚未畫出的球維持視覺飽滿
+      if (state.remainingItems.length >= 55 && sim.balls.length < 55) {
+        const shownIds = new Set(sim.balls.map(b => b.itemId));
+        const hiddenItem = state.remainingItems.find(it => !shownIds.has(it.id));
+        if (hiddenItem) {
+          sim.balls.push({
+            itemId: hiddenItem.id,
+            ballNum: hiddenItem.ballNum,
+            colorIdx: hiddenItem.colorIdx,
+            x: sim.tank.x + sim.tank.w / 2,
+            y: sim.tank.y + sim.ballRadius + 6,
+            vx: (Math.random() - 0.5) * 2,
+            vy: 0.5
+          });
+        }
+      }
+
+      sfx.remove();
+      renderRemainModalContent();
+      updateUI();
+      showToast(`已將「${removed.label}」移出球槽`);
+    }
+
+    // 將先前手動移出的彩球重新放回球槽
+    function restoreRemovedItem(itemId) {
+      if (state.phase !== 'idle') return;
+      const idx = state.removedItems.findIndex(it => it.id === itemId);
+      if (idx === -1) return;
+
+      const [restored] = state.removedItems.splice(idx, 1);
+
+      // 依照原本 allItems 的順序插回 remainingItems，讓名單維持整齊排序
+      const origIndexMap = new Map(state.allItems.map((it, i) => [it.id, i]));
+      state.remainingItems.push(restored);
+      state.remainingItems.sort((a, b) => (origIndexMap.get(a.id) ?? 0) - (origIndexMap.get(b.id) ?? 0));
+
+      // 讓該顆彩球從上方透明管口掉回球槽
+      if (sim.balls.length < 55) {
+        sim.balls.push({
+          itemId: restored.id,
+          ballNum: restored.ballNum,
+          colorIdx: restored.colorIdx,
+          x: sim.chute.x + sim.chute.w / 2 + (Math.random() - 0.5) * Math.max(4, sim.chute.w * 0.4),
+          y: sim.tank.y + sim.ballRadius + 3,
+          vx: (Math.random() - 0.5) * 3.2,
+          vy: 1.8
+        });
+      }
+
+      sfx.drop();
+      renderRemainModalContent();
+      updateUI();
+      showToast(`已將「${restored.label}」放回球槽`);
+    }
+
+    // 渲染「剩餘名單與單獨移出」彈窗內容
+    function renderRemainModalContent() {
+      dom.remainModalCount.textContent = state.remainingItems.length;
+      dom.remainListGrid.innerHTML = '';
+
+      if (state.remainingItems.length === 0) {
+        dom.remainListGrid.innerHTML = '<div class="col-span-full text-center text-indigo-300 font-bold py-8">目前球槽內沒有剩餘項目</div>';
+      } else {
+        state.remainingItems.forEach(item => {
+          const pal = BALL_PALETTE[item.colorIdx % BALL_PALETTE.length];
+          const chip = document.createElement('div');
+          chip.className = 'flex items-center justify-between gap-1.5 px-2.5 py-1.5 bg-[#1b244a] border-2 border-[#0a0d1c] rounded text-sm font-black text-white';
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2 min-w-0';
+          left.innerHTML = `
+            <span class="w-4 h-4 rounded-full border border-[#0a0d1c] shrink-0" style="background:${pal.main};"></span>
+            <span class="truncate">${escapeHtml(item.label)}</span>
+          `;
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'shrink-0 w-6 h-6 flex items-center justify-center rounded border-2 border-[#0a0d1c] bg-[#e62e42] hover:brightness-110 active:translate-y-0.5 text-white text-xs font-black leading-none cursor-pointer';
+          removeBtn.textContent = '✕';
+          removeBtn.title = `將「${item.label}」移出球槽`;
+          removeBtn.addEventListener('click', () => removeItemFromPool(item.id));
+
+          chip.appendChild(left);
+          chip.appendChild(removeBtn);
+          dom.remainListGrid.appendChild(chip);
+        });
+      }
+
+      // 渲染「已手動移出」清單
+      if (state.removedItems.length === 0) {
+        dom.removedSection.classList.add('hidden');
+        dom.removedListGrid.innerHTML = '';
+      } else {
+        dom.removedSection.classList.remove('hidden');
+        dom.removedModalCount.textContent = state.removedItems.length;
+        dom.removedListGrid.innerHTML = '';
+
+        state.removedItems.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#2a1d35] hover:bg-[#3c284d] border-2 border-[#0a0d1c] rounded text-xs md:text-sm font-black text-rose-200 cursor-pointer';
+          btn.title = `點擊將「${item.label}」放回球槽`;
+          btn.innerHTML = `<span>↺</span><span>${escapeHtml(item.label)}</span>`;
+          btn.addEventListener('click', () => restoreRemovedItem(item.id));
+          dom.removedListGrid.appendChild(btn);
+        });
+      }
     }
 
     // 抽籤第一階段：啟動攪拌氣流
@@ -1667,10 +1827,18 @@
     }
 
     function updateUI() {
+      const activeTotal = Math.max(0, state.allItems.length - state.removedItems.length);
       dom.currentClassTitle.textContent = state.className;
       dom.remainCount.textContent = state.remainingItems.length;
-      dom.totalCount.textContent = state.allItems.length;
+      dom.totalCount.textContent = activeTotal;
       dom.drawnBadge.textContent = `${state.drawnItems.length} 項`;
+
+      if (state.removedItems.length > 0) {
+        dom.removedCountHint.textContent = `(已移出 ${state.removedItems.length})`;
+        dom.removedCountHint.classList.remove('hidden');
+      } else {
+        dom.removedCountHint.classList.add('hidden');
+      }
 
       const hasPool = state.allItems.length > 0;
       const isPouring = state.phase === 'pouring';
@@ -1694,18 +1862,25 @@
       } else if (isDrawing) {
         dom.btnDraw.innerHTML = '<span>⚡ 抽球中... ⚡</span>';
       } else if (isEmpty) {
-        dom.btnDraw.innerHTML = '<span>已全部抽完</span>';
+        dom.btnDraw.innerHTML = '<span>槽內已無彩球</span>';
       } else {
         dom.btnDraw.innerHTML = '<span>★ 抽 籤 ★</span>';
       }
 
-      // 初始空槽引導 vs 全數抽完覆蓋提示
+      // 初始空槽引導 vs 全數抽完（或全數移出）覆蓋提示
       if (!hasPool) {
         dom.welcomeOverlay.classList.remove('hidden');
         dom.emptyOverlay.classList.add('hidden');
       } else {
         dom.welcomeOverlay.classList.add('hidden');
         if (isEmpty && state.phase === 'idle') {
+          if (state.drawnItems.length === 0 && state.removedItems.length > 0) {
+            dom.emptyOverlayTitle.textContent = '球槽內已無彩球！';
+            dom.emptyOverlayDesc.textContent = '目前所有項目皆已移出，可點選「剩餘名單」放回或直接全部重置';
+          } else {
+            dom.emptyOverlayTitle.textContent = '球槽已全數抽完！';
+            dom.emptyOverlayDesc.textContent = '所有項目都已經抽出並記錄在右側清單中';
+          }
           dom.emptyOverlay.classList.remove('hidden');
         } else {
           dom.emptyOverlay.classList.add('hidden');
@@ -1821,11 +1996,11 @@
         setTimeout(startDrawSequence, 60);
       });
 
-      // 全部放回按鈕（若有已抽紀錄先開確認彈窗）
+      // 全部放回按鈕（若有已抽紀錄或手動移出項目先開確認彈窗）
       dom.btnReset.addEventListener('click', () => {
         if (state.allItems.length === 0 || state.phase === 'mixing' || state.phase === 'extracting' || state.phase === 'pouring') return;
         sfx.click();
-        if (state.drawnItems.length === 0) {
+        if (state.drawnItems.length === 0 && state.removedItems.length === 0) {
           populateBallsFromRemaining();
           updateUI();
           showToast('已重新倒入全部彩球！');
@@ -1888,26 +2063,11 @@
         showToast(ok ? `已複製 ${ordered.length} 筆抽出紀錄！` : '複製失敗，請手動選取紀錄');
       });
 
-      // 檢視剩餘名單
+      // 檢視剩餘名單與單獨移出／放回
       dom.btnPeekRemain.addEventListener('click', () => {
+        if (state.phase === 'mixing' || state.phase === 'extracting' || state.phase === 'pouring') return;
         sfx.click();
-        dom.remainModalCount.textContent = state.remainingItems.length;
-        dom.remainListGrid.innerHTML = '';
-
-        if (state.remainingItems.length === 0) {
-          dom.remainListGrid.innerHTML = '<div class="col-span-full text-center text-indigo-300 font-bold py-8">目前球槽內沒有剩餘項目</div>';
-        } else {
-          state.remainingItems.forEach(item => {
-            const pal = BALL_PALETTE[item.colorIdx % BALL_PALETTE.length];
-            const chip = document.createElement('div');
-            chip.className = 'flex items-center gap-2 px-2.5 py-1.5 bg-[#1b244a] border-2 border-[#0a0d1c] rounded text-sm font-black text-white';
-            chip.innerHTML = `
-              <span class="w-4 h-4 rounded-full border border-[#0a0d1c] shrink-0" style="background:${pal.main};"></span>
-              <span class="truncate">${escapeHtml(item.label)}</span>
-            `;
-            dom.remainListGrid.appendChild(chip);
-          });
-        }
+        renderRemainModalContent();
         dom.remainModal.classList.remove('hidden');
       });
 
